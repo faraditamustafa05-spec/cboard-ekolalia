@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CBoard Ekolalia: Kartu Visual Digital</title>
+<style>
+:root{--bg:#f3f7f4;--surface:#fff;--ink:#1d2b26;--muted:#5d6f67;--line:#cddbd3;--accent:#1f7a5c;--accent-ink:#fff;--bar:#e3f1ea;--warn:#b3402e;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111a16;--surface:#1b2722;--ink:#e8f1ec;--muted:#9bb0a6;--line:#2f4239;--accent:#4fc39a;--accent-ink:#06231a;--bar:#1f3329;--warn:#ff8a73;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#111a16;--surface:#1b2722;--ink:#e8f1ec;--muted:#9bb0a6;--line:#2f4239;--accent:#4fc39a;--accent-ink:#06231a;--bar:#1f3329;--warn:#ff8a73;color-scheme:dark}
+*,*::before,*::after{box-sizing:inherit}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:16px/1.4 "Nunito","Trebuchet MS","Segoe UI",system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding:10px 12px 8px;border-bottom:1px solid var(--line)}
+.bar{display:flex;gap:8px;align-items:stretch}
+.sentence{flex:1;min-height:84px;background:var(--bar);border:2px solid var(--accent);border-radius:14px;padding:8px;display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start;align-items:center}
+.sentence .hint{color:var(--muted);padding:4px 6px}
+.chip{display:flex;flex-direction:column;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:4px 8px;min-width:56px}
+.chip .e{font-size:30px;line-height:1.1}.chip img{width:34px;height:34px;object-fit:cover;border-radius:6px}
+.chip .l{font-size:13px;font-weight:700}
+.acts{display:flex;flex-direction:column;gap:6px}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:8px 12px;font-weight:700;min-height:44px}
+.btn.main{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-size:17px}
+.btn.del{color:var(--warn)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.tools label{font-size:14px;color:var(--muted);display:flex;gap:6px;align-items:center}
+.tools select{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:6px 8px;min-height:40px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:10px 12px 0}
+.tab{white-space:nowrap;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 14px;font-weight:700}
+.tab[aria-selected="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px;padding:12px}
+.card{background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:10px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:118px}
+.card:active{transform:scale(.96);border-color:var(--accent)}
+.card .e{font-size:48px;line-height:1.1}.card img{width:56px;height:56px;object-fit:cover;border-radius:10px}
+.card .l{font-weight:800;font-size:16px;min-height:22px;text-align:center}
+.editing .card{border-style:dashed;border-color:var(--accent)}
+.empty{padding:24px;color:var(--muted)}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);padding:16px;width:min(420px,94vw)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog h2{margin:0 0 10px;font-size:18px}
+.f{display:grid;gap:4px;margin-bottom:10px;font-size:14px;color:var(--muted)}
+.f input{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:9px 10px;min-height:42px;color:var(--ink)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.prev{width:56px;height:56px;border:1px dashed var(--line);border-radius:10px;display:grid;place-items:center;font-size:34px;overflow:hidden}
+.prev img{width:100%;height:100%;object-fit:cover}
+.toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:10px;font-size:14px;display:none;z-index:9}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="bar">
+    <div class="sentence" id="sentence" aria-live="polite"></div>
+    <div class="acts">
+      <button class="btn main" id="speak">🔊 Ucapkan</button>
+      <div class="row"><button class="btn" id="back" title="Hapus kartu terakhir">⌫</button><button class="btn del" id="clear" title="Kosongkan kalimat">✕</button></div>
+    </div>
+  </div>
+  <div class="tools">
+    <label>Script fading
+      <select id="fade">
+        <option value="0">Level 1: Kata penuh</option>
+        <option value="1">Level 2: Sebagian kata</option>
+        <option value="2">Level 3: Huruf awal</option>
+        <option value="3">Level 4: Gambar saja</option>
+      </select></label>
+    <label>Kecepatan suara
+      <select id="rate"><option value="0.6">Pelan</option><option value="0.85" selected>Sedang</option><option value="1.05">Normal</option></select></label>
+    <button class="btn" id="edit">✏️ Atur kartu</button>
+    <button class="btn" id="add" hidden>＋ Kartu baru</button>
+    <button class="btn" id="reset" hidden>Reset awal</button>
+  </div>
+</header>
+<nav class="tabs" id="tabs" role="tablist" aria-label="Kategori kartu"></nav>
+<main class="grid" id="grid"></main>
+
+<dialog id="dlg">
+  <h2 id="dtitle">Kartu</h2>
+  <label class="f">Label (tulisan di kartu)<input id="fl" maxlength="24"></label>
+  <label class="f">Kata yang diucapkan (kosongkan jika sama dengan label)<input id="fs" maxlength="60"></label>
+  <label class="f">Kategori<input id="fc" list="cats" maxlength="20"><datalist id="cats"></datalist></label>
+  <div class="f">Gambar
+    <div class="row">
+      <div class="prev" id="prev"></div>
+      <input id="fe" maxlength="4" style="width:90px;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:9px;min-height:42px;color:var(--ink)" placeholder="Emoji" aria-label="Emoji">
+      <label class="btn" style="cursor:pointer">📷 Unggah foto<input type="file" id="ff" accept="image/*" hidden></label>
+    </div>
+  </div>
+  <div class="row" style="margin-bottom:12px"><span style="color:var(--muted);font-size:14px">Urutan:</span><button class="btn" id="mL">◀</button><button class="btn" id="mR">▶</button></div>
+  <div class="row" style="justify-content:space-between">
+    <button class="btn del" id="dd">Hapus</button>
+    <div class="row"><button class="btn" id="dc">Batal</button><button class="btn main" id="ds">Simpan</button></div>
+  </div>
+</dialog>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+var KEY="cboard-ekolalia-v1";
+var DEF=[
+["Saya","🙋","Saya"],["Mau","🤲","Mau"],["Tidak mau","🙅","Tidak mau"],["Tolong","🆘","Tolong"],["Bantu","🤝","Bantu saya"],["Ya","👍","Ya"],["Tidak","👎","Tidak"],["Lagi","➕","Lagi"],["Selesai","✅","Selesai"],
+["Makan","🍽️","Makan"],["Minum","🥤","Minum"],["Main","🧸","Main"],["Tidur","😴","Tidur"],["Buka","📖","Buka"],["Pergi","🚶","Pergi"],
+["Nasi","🍚","Nasi"],["Roti","🍞","Roti"],["Air","💧","Air"],["Susu","🥛","Susu"],["Buah","🍎","Buah"],["Biskuit","🍪","Biskuit"],
+["Senang","😊","Senang"],["Sedih","😢","Sedih"],["Marah","😠","Marah"],["Takut","😨","Takut"],["Lapar","😋","Lapar"],["Haus","🥵","Haus"],["Sakit","🤒","Sakit"],["Capek","🥱","Capek"],
+["Toilet","🚽","Toilet"],["Rumah","🏠","Rumah"],["Sekolah","🏫","Sekolah"],["Mainan","🚗","Mainan"],["Buku","📚","Buku"],["Ibu","👩","Ibu"],["Ayah","👨","Ayah"],["Guru","🧑‍🏫","Guru"]
+];
+var CATS=["Kata dasar","Kata dasar","Kata dasar","Kata dasar","Kata dasar","Kata dasar","Kata dasar","Kata dasar","Kata dasar",
+"Aksi","Aksi","Aksi","Aksi","Aksi","Aksi","Makanan","Makanan","Makanan","Makanan","Makanan","Makanan",
+"Perasaan","Perasaan","Perasaan","Perasaan","Perasaan","Perasaan","Perasaan","Perasaan","Tempat dan benda","Tempat dan benda","Tempat dan benda","Tempat dan benda","Tempat dan benda","Orang","Orang","Orang"];
+function defaults(){return DEF.map(function(d,i){return{id:"d"+i,label:d[0],emoji:d[1],say:d[2],cat:CATS[i],img:""}})}
+var st={cards:defaults(),fade:0,rate:0.85,sentence:[],tab:"Semua",edit:false,cur:null,tmpImg:""};
+try{var s=localStorage.getItem(KEY);if(s){var p=JSON.parse(s);if(p&&p.cards&&p.cards.length){st.cards=p.cards;st.fade=p.fade||0;st.rate=p.rate||0.85}}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({cards:st.cards,fade:st.fade,rate:st.rate}))}catch(e){toast("Penyimpanan penuh. Gunakan foto lebih sedikit.")}}
+var $=function(i){return document.getElementById(i)};
+function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function toast(m){var t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(function(){t.style.display="none"},2600)}
+
+var voice=null;
+function pickVoice(){if(!window.speechSynthesis)return;var v=speechSynthesis.getVoices();voice=v.find(function(x){return /^id[-_]/i.test(x.lang)})||null}
+if(window.speechSynthesis){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+function speak(t){
+  if(!window.speechSynthesis){toast("Perangkat ini belum mendukung suara.");return}
+  speechSynthesis.cancel();
+  var u=new SpeechSynthesisUtterance(t);u.lang="id-ID";if(voice)u.voice=voice;u.rate=st.rate;speechSynthesis.speak(u)
+}
+function fadeLabel(l){
+  var n=st.fade;if(n===0)return l;if(n===3)return"";
+  if(n===2)return l.charAt(0)+"…";
+  return l.slice(0,Math.max(1,Math.ceil(l.length/2)))+"…"
+}
+function pic(c,cls){return c.img?'<img src="'+c.img+'" alt="">':'<span class="e">'+esc(c.emoji||"🔲")+'</span>'}
+function byId(id){return st.cards.find(function(c){return c.id===id})}
+
+function render(){
+  var cats=["Semua"];st.cards.forEach(function(c){if(cats.indexOf(c.cat)<0)cats.push(c.cat)});
+  if(cats.indexOf(st.tab)<0)st.tab="Semua";
+  $("tabs").innerHTML=cats.map(function(c){return'<button class="tab" role="tab" aria-selected="'+(c===st.tab)+'" data-t="'+esc(c)+'">'+esc(c)+'</button>'}).join("");
+  $("cats").innerHTML=cats.slice(1).map(function(c){return'<option value="'+esc(c)+'">'}).join("");
+  var list=st.cards.filter(function(c){return st.tab==="Semua"||c.cat===st.tab});
+  $("grid").className="grid"+(st.edit?" editing":"");
+  $("grid").innerHTML=list.length?list.map(function(c){return'<button class="card" data-id="'+c.id+'" aria-label="'+esc(c.label)+'">'+pic(c)+'<span class="l">'+esc(fadeLabel(c.label))+'</span></button>'}).join(""):'<p class="empty">Belum ada kartu di kategori ini.</p>';
+  var items=st.sentence.map(byId).filter(Boolean);
+  $("sentence").innerHTML=items.length?items.map(function(c){return'<span class="chip">'+pic(c)+'<span class="l">'+esc(fadeLabel(c.label))+'</span></span>'}).join(""):'<span class="hint">Tekan kartu untuk menyusun kalimat di sini.</span>';
+  $("add").hidden=$("reset").hidden=!st.edit;
+  $("edit").textContent=st.edit?"✔️ Selesai atur":"✏️ Atur kartu";
+  $("fade").value=st.fade;$("rate").value=String(st.rate)
+}
+
+$("tabs").onclick=function(e){var b=e.target.closest(".tab");if(b){st.tab=b.dataset.t;render()}};
+$("grid").onclick=function(e){
+  var b=e.target.closest(".card");if(!b)return;var c=byId(b.dataset.id);if(!c)return;
+  if(st.edit){openDlg(c);return}
+  speak(c.say||c.label);st.sentence.push(c.id);render()
+};
+$("speak").onclick=function(){var t=st.sentence.map(byId).filter(Boolean).map(function(c){return c.say||c.label}).join(" ");if(t)speak(t);else toast("Susun kartu dulu.")};
+$("back").onclick=function(){st.sentence.pop();render()};
+$("clear").onclick=function(){st.sentence=[];render()};
+$("fade").onchange=function(){st.fade=+this.value;save();render()};
+$("rate").onchange=function(){st.rate=+this.value;save()};
+$("edit").onclick=function(){st.edit=!st.edit;render()};
+$("reset").onclick=function(){if(confirm("Kembalikan semua kartu ke pengaturan awal?")){st.cards=defaults();st.sentence=[];save();render()}};
+$("add").onclick=function(){openDlg(null)};
+
+function openDlg(c){
+  st.cur=c;st.tmpImg=c?c.img:"";
+  $("dtitle").textContent=c?"Ubah kartu":"Kartu baru";
+  $("fl").value=c?c.label:"";$("fs").value=c&&c.say!==c.label?c.say:"";$("fc").value=c?c.cat:(st.tab==="Semua"?"Kata dasar":st.tab);$("fe").value=c?c.emoji:"";
+  $("dd").hidden=!c;$("mL").hidden=$("mR").hidden=!c;prev();$("dlg").showModal()
+}
+function prev(){var e=$("fe").value;$("prev").innerHTML=st.tmpImg?'<img src="'+st.tmpImg+'" alt="">':esc(e||"🔲")}
+$("fe").oninput=function(){st.tmpImg="";prev()};
+$("ff").onchange=function(){
+  var f=this.files[0];if(!f)return;var r=new FileReader();
+  r.onload=function(){var im=new Image();im.onload=function(){
+    var s=160,cv=document.createElement("canvas"),k=Math.min(1,s/Math.max(im.width,im.height));
+    cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);
+    st.tmpImg=cv.toDataURL("image/jpeg",.8);prev()};im.src=r.result};r.readAsDataURL(f);this.value=""
+};
+$("dc").onclick=function(){$("dlg").close()};
+$("ds").onclick=function(){
+  var l=$("fl").value.trim();if(!l){toast("Isi label kartu dulu.");return}
+  var o={label:l,say:$("fs").value.trim()||l,cat:$("fc").value.trim()||"Lainnya",emoji:$("fe").value.trim(),img:st.tmpImg};
+  if(st.cur){Object.assign(st.cur,o)}else{o.id="c"+Date.now();st.cards.push(o)}
+  save();$("dlg").close();render()
+};
+$("dd").onclick=function(){if(st.cur&&confirm("Hapus kartu ini?")){st.cards=st.cards.filter(function(c){return c!==st.cur});st.sentence=st.sentence.filter(function(i){return byId(i)});save();$("dlg").close();render()}};
+function move(d){var i=st.cards.indexOf(st.cur),j=i+d;if(j<0||j>=st.cards.length)return;var t=st.cards[i];st.cards[i]=st.cards[j];st.cards[j]=t;save();render()}
+$("mL").onclick=function(){move(-1)};$("mR").onclick=function(){move(1)};
+render();
+})();
+</script>
+</body>
+</html>
